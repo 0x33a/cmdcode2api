@@ -1164,3 +1164,31 @@ func TestQuotaSnapshotHasMoatFromPlanID(t *testing.T) {
 		t.Fatal("expected HasMoat() false for non-MOAT plan without moat metadata")
 	}
 }
+
+func TestQuotaSnapshotActivePlanIDAndMoatMembership(t *testing.T) {
+	cases := []struct {
+		name           string
+		snap           *QuotaSnapshot
+		wantPlanID     string
+		wantMembership string
+	}{
+		{"nil snapshot", nil, "", "none"},
+		{"no moat no plan", &QuotaSnapshot{}, "", "none"},
+		{"active plan without moat", &QuotaSnapshot{Plan: &QuotaPlan{PlanID: "individual-pro", Status: "active"}}, "individual-pro", "none"},
+		{"empty status fallback plan", &QuotaSnapshot{Plan: &QuotaPlan{PlanID: "individual-go"}}, "individual-go", "none"},
+		{"trialing plan with moat", &QuotaSnapshot{Plan: &QuotaPlan{PlanID: "individual-pro", Status: "trialing"}, Moat: &QuotaMoat{Interval: "month"}}, "individual-pro", "with-plan"},
+		{"past_due plan with moat", &QuotaSnapshot{Plan: &QuotaPlan{PlanID: "individual-goat", Status: "past_due"}, Moat: &QuotaMoat{Interval: "year"}}, "individual-goat", "with-plan"},
+		{"moat only no plan", &QuotaSnapshot{Moat: &QuotaMoat{Interval: "month"}}, "", "moat-only"},
+		{"moat with canceled plan", &QuotaSnapshot{Plan: &QuotaPlan{PlanID: "individual-pro", Status: "canceled"}, Moat: &QuotaMoat{Interval: "month"}}, "", "moat-only"},
+		{"paused plan without moat", &QuotaSnapshot{Plan: &QuotaPlan{PlanID: "individual-go", Status: "paused"}}, "", "none"},
+		{"unpaid plan without moat", &QuotaSnapshot{Plan: &QuotaPlan{PlanID: "individual-pro", Status: "unpaid"}}, "", "none"},
+	}
+	for _, tc := range cases {
+		if got := tc.snap.ActivePlanID(); got != tc.wantPlanID {
+			t.Fatalf("%s: ActivePlanID() = %q, want %q", tc.name, got, tc.wantPlanID)
+		}
+		if got := tc.snap.MoatMembership(); got != tc.wantMembership {
+			t.Fatalf("%s: MoatMembership() = %q, want %q", tc.name, got, tc.wantMembership)
+		}
+	}
+}

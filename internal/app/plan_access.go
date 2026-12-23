@@ -5,7 +5,7 @@ import (
 	"strings"
 )
 
-// Official command-code@1.100.0 plan rank order (us; formerly Ds in 1.96.2).
+// Official command-code@1.100.1 plan rank order (us; formerly Ds in 1.96.2).
 var planRankOrder = []string{
 	"individual-go",
 	"individual-go-v1",
@@ -39,7 +39,7 @@ var planRankKeysDesc = func() []string {
 	return keys
 }()
 
-// Official command-code@1.100.0 category rules (ds; formerly Ls in 1.96.2).
+// Official command-code@1.100.1 category rules (ds; formerly Ls in 1.96.2).
 var planAllowedCategories = map[string]map[string]bool{
 	"individual-go":       {"opensource": true},
 	"individual-go-v1":    {"opensource": true},
@@ -77,7 +77,7 @@ func canonicalPlanKey(planID string) (string, bool) {
 	return "", false
 }
 
-// ModelAllowedForQuota implements official command-code@1.100.0 evaluateModelAccess
+// ModelAllowedForQuota implements official command-code@1.100.1 evaluateModelAccess
 // against an account's cached QuotaSnapshot.
 func ModelAllowedForQuota(m ModelInfo, snap *QuotaSnapshot) bool {
 	// 1) Extra purchased or free credits unlock all catalog models.
@@ -86,10 +86,10 @@ func ModelAllowedForQuota(m ModelInfo, snap *QuotaSnapshot) bool {
 		return true
 	}
 
-	// 2) Fail-open when quota/plan has not been fetched yet or plan is unknown.
+	// 2) Fail-open when quota/plan has not been fetched yet or plan is inactive/unknown.
 	var planID string
-	if snap != nil && snap.Plan != nil {
-		planID = snap.Plan.PlanID
+	if snap != nil {
+		planID = snap.ActivePlanID()
 	}
 	userKey, knownUserPlan := canonicalPlanKey(planID)
 	if !knownUserPlan {
@@ -137,7 +137,7 @@ func snapshotHasPlanOrCreditInfo(snap *QuotaSnapshot) bool {
 	if snap == nil {
 		return false
 	}
-	if snap.Plan != nil && strings.TrimSpace(snap.Plan.PlanID) != "" {
+	if snap.ActivePlanID() != "" {
 		return true
 	}
 	return snap.MonthlyCredits != nil || snap.PurchasedCredits != nil || snap.FreeCredits != nil

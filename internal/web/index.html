@@ -731,6 +731,80 @@
   .stat-cell .v.t { font-family: inherit; color: var(--text-dim); }
   .stat-cell .v.bad { color: var(--red); }
 
+  /* Billing-cycle usage */
+  .usage-subblock + .usage-subblock { margin-top: 14px; }
+  .usage-subhead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-bottom: 8px;
+  }
+  .usage-subhead-left {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    min-width: 0;
+  }
+  .usage-subhead-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-dim);
+  }
+  .usage-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+  .usage-meta .bad { color: var(--red); }
+  .usage-note {
+    font-size: 11.5px;
+    color: var(--text-faint);
+    margin-top: 7px;
+    line-height: 1.45;
+  }
+  .usage-empty {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 12px 14px;
+    border: 1px dashed var(--border);
+    border-radius: var(--radius-sm);
+    font-size: 12.5px;
+    color: var(--text-dim);
+  }
+  .usage-empty.is-warn {
+    border-color: rgba(251, 191, 36, 0.35);
+    color: var(--amber);
+  }
+  .nowrap { white-space: nowrap; }
+  .link-btn {
+    appearance: none;
+    background: none;
+    border: none;
+    padding: 0;
+    font: inherit;
+    font-weight: 600;
+    color: var(--text);
+    cursor: pointer;
+    text-align: left;
+    display: inline-block;
+    vertical-align: middle;
+    max-width: 180px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .link-btn:hover { color: var(--accent); text-decoration: underline; }
+  .link-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+
   /* Models Grouped Workbench */
   .provider-strip {
     display: flex;
@@ -940,7 +1014,7 @@
   .mitem-copy:hover { background: var(--panel-3); color: var(--text); border-color: var(--border); }
 
   /* Tables (Keys & Boosted) */
-  .table-scroll { overflow-x: auto; padding: 2px; }
+  .table-scroll { overflow-x: auto; touch-action: pan-x; padding: 2px; }
   table { width: 100%; border-collapse: collapse; }
   th { text-align: left; color: var(--text-faint); font-size: 12px; font-weight: 500; padding: 8px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; }
   td { padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; font-size: 13px; }
@@ -1268,6 +1342,13 @@
       <div class="panel">
         <div class="panel-head"><h2 data-i18n="ov.title">Runtime & quota summary</h2></div>
         <div id="ov-accounts"></div>
+      </div>
+      <div class="panel" id="ov-cycles-panel" hidden>
+        <div class="panel-head">
+          <h2 data-i18n="ov.cyclesTitle">Billing-cycle usage</h2>
+          <div class="seg" id="ov-cycle-source" role="group"></div>
+        </div>
+        <div class="table-scroll" id="ov-cycles-body"></div>
       </div>
     </section>
 
@@ -1807,6 +1888,9 @@ const I18N = {
     "ov.listen": "Listen address",
     "ov.webui": "WebUI",
     "ov.rateLimited": "Rate-limited accounts",
+    "ov.cyclesTitle": "Billing-cycle usage",
+    "ov.cycleAccountCol": "Account",
+    "ov.cyclePeriodCol": "Billing period",
 
     "acc.addTitle": "Add account",
     "acc.nameOptional": "Name (optional)",
@@ -1880,6 +1964,28 @@ const I18N = {
     "acc.usageTitle": "Usage & activity",
     "acc.ioTokens": "Input / output tokens",
     "acc.cacheTokens": "Cache read / write",
+    "acc.cycleCurrent": "Current billing cycle",
+    "acc.cycleAllTime": "All-time total",
+    "acc.cycleSourceLocal": "Local",
+    "acc.cycleSourceUpstream": "Upstream",
+    "acc.cycleTokens": "Total tokens",
+    "acc.cycleCredits": "Credits used",
+    "acc.cyclePeriodUnsynced": "Not synced",
+    "acc.cyclePeriodUnavailable": "No billing period",
+    "acc.cyclePeriodFrom": "From {s}",
+    "acc.cyclePeriodUntil": "Until {e}",
+    "acc.cycleLocalNote": "Since {when}",
+    "acc.cycleUpstreamNote": "Synced {when}",
+    "acc.cycleUpstreamUnsynced": "Quota not synced yet",
+    "acc.cycleUpstreamFailed": "Failed to load upstream usage",
+    "acc.cycleUpstreamEmpty": "No upstream usage for this period",
+    "acc.cycleUpstreamReqDetail": "Completed: {ok} · Failed: {fail}",
+    "acc.cycleHistoryTitle": "Past billing cycles",
+    "acc.cycleHistorySummary": "{n} cycle(s)",
+    "acc.cycleColPeriod": "Billing period",
+    "acc.cycleColUpstream": "Upstream tokens",
+    "acc.cycleHistoryFallback": "Before period sync",
+    "acc.cycleUpstreamCreditsTip": "Spend: {v}",
     "acc.availableModelsTitle": "Available Models ({n})",
     "acc.availableModelsSummary": "{n} models",
     "acc.availableModelsEmpty": "No models loaded yet.",
@@ -2153,6 +2259,9 @@ const I18N = {
     "ov.listen": "监听地址",
     "ov.webui": "管理界面",
     "ov.rateLimited": "限流中账号",
+    "ov.cyclesTitle": "账号周期用量",
+    "ov.cycleAccountCol": "账号",
+    "ov.cyclePeriodCol": "计费周期",
 
     "acc.addTitle": "添加账号",
     "acc.nameOptional": "名称（可选）",
@@ -2226,6 +2335,28 @@ const I18N = {
     "acc.usageTitle": "使用统计",
     "acc.ioTokens": "输入 / 输出 Tokens",
     "acc.cacheTokens": "缓存读取 / 写入",
+    "acc.cycleCurrent": "当前计费周期",
+    "acc.cycleAllTime": "累计总计",
+    "acc.cycleSourceLocal": "本地",
+    "acc.cycleSourceUpstream": "线上",
+    "acc.cycleTokens": "合计 Tokens",
+    "acc.cycleCredits": "已消耗额度",
+    "acc.cyclePeriodUnsynced": "未同步周期",
+    "acc.cyclePeriodUnavailable": "无周期信息",
+    "acc.cyclePeriodFrom": "{s} 起",
+    "acc.cyclePeriodUntil": "至 {e}",
+    "acc.cycleLocalNote": "始于 {when}",
+    "acc.cycleUpstreamNote": "线上同步于 {when}",
+    "acc.cycleUpstreamUnsynced": "尚未同步额度",
+    "acc.cycleUpstreamFailed": "线上统计拉取失败",
+    "acc.cycleUpstreamEmpty": "线上暂无本周期数据",
+    "acc.cycleUpstreamReqDetail": "成功：{ok} · 失败：{fail}",
+    "acc.cycleHistoryTitle": "历史计费周期",
+    "acc.cycleHistorySummary": "{n} 个周期",
+    "acc.cycleColPeriod": "计费周期",
+    "acc.cycleColUpstream": "线上 Tokens",
+    "acc.cycleHistoryFallback": "同步前记录",
+    "acc.cycleUpstreamCreditsTip": "消耗：{v}",
     "acc.availableModelsTitle": "该账号可用模型 ({n})",
     "acc.availableModelsSummary": "{n} 个模型",
     "acc.availableModelsEmpty": "暂无可用模型数据。",
@@ -2421,6 +2552,9 @@ const state = {
   accFilter: "all",
   boostedExpanded: new Set(),
   availModelsExpanded: new Set(),
+  cycleUsageSource: new Map(),
+  cycleHistoryExpanded: new Set(),
+  ovCycleSource: "local",
   testResults: new Map(),
   pendingTestIds: new Set(),
   pendingQuotaIds: new Set(),
@@ -2463,6 +2597,7 @@ const state = {
 function rerenderDynamic() {
   if ($("#view-app").hidden) return;
   if (state.overview) renderOverview(state.overview);
+  else renderOverviewCycles();
   renderAccountsWorkbench();
   if (state.models !== null || state.modelsError) renderModelsWorkbench();
   if (state.keys !== null || state.keysError) renderKeys();
@@ -2536,6 +2671,58 @@ function fmtDate(iso) {
   const d = new Date(iso);
   if (isNaN(d.getTime())) return "—";
   return d.toLocaleString(locale());
+}
+
+function fmtShortDate(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return "";
+  return d.toLocaleDateString(locale(), { year: "numeric", month: "2-digit", day: "2-digit" });
+}
+
+function fmtPeriodRange(startIso, endIso, hasQuota = false, fallbackIso = "") {
+  const s = fmtShortDate(startIso);
+  const e = fmtShortDate(endIso);
+  const titleParts = [];
+  if (startIso) titleParts.push(fmtDate(startIso));
+  if (endIso) titleParts.push(fmtDate(endIso));
+  if (s && e) return { label: `${s} – ${e}`, title: titleParts.join(" – "), anchored: true };
+  if (s) return { label: t("acc.cyclePeriodFrom", { s }), title: titleParts[0], anchored: true };
+  if (e) return { label: t("acc.cyclePeriodUntil", { e }), title: titleParts[0], anchored: true };
+  if (fallbackIso) {
+    const fb = fmtShortDate(fallbackIso);
+    if (fb) return { label: `${t("acc.cycleHistoryFallback")} · ${fb}`, title: fmtDate(fallbackIso), anchored: false };
+  }
+  return { label: t(hasQuota ? "acc.cyclePeriodUnavailable" : "acc.cyclePeriodUnsynced"), title: "", anchored: false };
+}
+
+function hasUpstreamUsageError(q) {
+  if (!q) return false;
+  if (q.last_error) return true;
+  if (Array.isArray(q.failures)) {
+    return q.failures.some(f => typeof f === "string" && f.includes("usage/summary"));
+  }
+  return false;
+}
+
+function getCycleUsageSource(id) {
+  return state.cycleUsageSource.get(id) === "upstream" ? "upstream" : "local";
+}
+
+function resolveCurrentCycle(a) {
+  const cur = (a && a.billing_cycles && a.billing_cycles.current) || null;
+  const plan = (a && a.quota && a.quota.plan) || null;
+  return {
+    period_start: (cur && cur.period_start) || (plan && plan.current_period_start) || "",
+    period_end: (cur && cur.period_end) || (plan && plan.current_period_end) || "",
+    first_recorded_at: (cur && cur.first_recorded_at) || "",
+    last_recorded_at: (cur && cur.last_recorded_at) || "",
+    requests: (cur && cur.requests) || 0,
+    prompt_tokens: (cur && cur.prompt_tokens) || 0,
+    completion_tokens: (cur && cur.completion_tokens) || 0,
+    cache_read_tokens: (cur && cur.cache_read_tokens) || 0,
+    cache_write_tokens: (cur && cur.cache_write_tokens) || 0,
+  };
 }
 
 function quotaLevel(ratio) {
@@ -2827,6 +3014,7 @@ async function refreshAll() {
       state.pendingPollAccounts = list;
     } else {
       state.accounts = list;
+      renderOverviewCycles();
       renderAccountsWorkbench();
     }
   } catch (e) {
@@ -2884,6 +3072,93 @@ function renderOverview(ov) {
     <span class="k">${esc(t("quota.kvLowBalance"))}</span><span class="v">${fmtInt(quo.low_balance || 0)}</span>
     <span class="k">${esc(t("quota.kvLastChecked"))}</span><span class="v">${esc(relTime(quo.last_checked_at))}</span>
   </div>`;
+  renderOverviewCycles();
+}
+
+function renderOverviewCycles() {
+  const panel = $("#ov-cycles-panel");
+  const seg = $("#ov-cycle-source");
+  const body = $("#ov-cycles-body");
+  if (!panel || !seg || !body) return;
+  const list = state.accounts;
+  if (!Array.isArray(list) || list.length === 0) {
+    panel.hidden = true;
+    return;
+  }
+  panel.hidden = false;
+  const src = state.ovCycleSource === "upstream" ? "upstream" : "local";
+  seg.innerHTML = [
+    ["local", t("acc.cycleSourceLocal")],
+    ["upstream", t("acc.cycleSourceUpstream")],
+  ].map(([val, lbl]) => `<button type="button" class="${src === val ? "active" : ""}" aria-pressed="${src === val ? "true" : "false"}" data-action="set-ov-cycle-source" data-source="${val}">${esc(lbl)}</button>`).join("");
+
+  if (src === "upstream") {
+    body.innerHTML = `<table>
+      <thead><tr>
+        <th>${esc(t("ov.cycleAccountCol"))}</th>
+        <th>${esc(t("ov.cyclePeriodCol"))}</th>
+        <th class="num">${esc(t("common.requests"))}</th>
+        <th class="num">${esc(t("acc.ioTokens"))}</th>
+        <th class="num">${esc(t("acc.cycleCredits"))}</th>
+        <th class="num">${esc(t("acc.cycleTokens"))}</th>
+      </tr></thead>
+      <tbody>
+        ${list.map(a => {
+          const cur = resolveCurrentCycle(a);
+          const pr = fmtPeriodRange(cur.period_start, cur.period_end, Boolean(a.quota));
+          const up = a.quota && a.quota.usage;
+          if (!up) {
+            return `<tr>
+              <td><button type="button" class="link-btn" data-action="open-account-detail" data-id="${esc(a.id)}" title="${esc(a.name)}">${esc(a.name)}</button></td>
+              <td class="nowrap" title="${esc(pr.title)}"><span class="dim">${esc(pr.label)}</span></td>
+              <td class="num nowrap faint">—</td>
+              <td class="num nowrap faint">—</td>
+              <td class="num nowrap faint">—</td>
+              <td class="num nowrap faint">—</td>
+            </tr>`;
+          }
+          const inTok = Number(up.total_tokens_in || 0);
+          const outTok = Number(up.total_tokens_out || 0);
+          const reqTitle = t("acc.cycleUpstreamReqDetail", { ok: fmtInt(up.completed_count), fail: fmtInt(up.failed_count) });
+          return `<tr>
+            <td><button type="button" class="link-btn" data-action="open-account-detail" data-id="${esc(a.id)}" title="${esc(a.name)}">${esc(a.name)}</button></td>
+            <td class="nowrap" title="${esc(pr.title)}"><span class="dim">${esc(pr.label)}</span></td>
+            <td class="num nowrap" title="${esc(reqTitle)}">${fmtInt(up.total_count)}</td>
+            <td class="num nowrap" title="${esc(fmtInt(inTok) + " / " + fmtInt(outTok))}">${esc(fmtTokens(inTok))} / ${esc(fmtTokens(outTok))}</td>
+            <td class="num nowrap">${esc(fmtUSD(up.total_credits))}</td>
+            <td class="num nowrap" title="${esc(fmtInt(inTok + outTok))}">${esc(fmtTokens(inTok + outTok))}</td>
+          </tr>`;
+        }).join("")}
+      </tbody>
+    </table>`;
+    return;
+  }
+
+  body.innerHTML = `<table>
+    <thead><tr>
+      <th>${esc(t("ov.cycleAccountCol"))}</th>
+      <th>${esc(t("ov.cyclePeriodCol"))}</th>
+      <th class="num">${esc(t("common.requests"))}</th>
+      <th class="num">${esc(t("acc.ioTokens"))}</th>
+      <th class="num">${esc(t("acc.cacheTokens"))}</th>
+      <th class="num">${esc(t("acc.cycleTokens"))}</th>
+    </tr></thead>
+    <tbody>
+      ${list.map(a => {
+        const cur = resolveCurrentCycle(a);
+        const pr = fmtPeriodRange(cur.period_start, cur.period_end, Boolean(a.quota));
+        const tot = (cur.prompt_tokens || 0) + (cur.completion_tokens || 0);
+        return `<tr>
+          <td><button type="button" class="link-btn" data-action="open-account-detail" data-id="${esc(a.id)}" title="${esc(a.name)}">${esc(a.name)}</button></td>
+          <td class="nowrap" title="${esc(pr.title)}"><span class="dim">${esc(pr.label)}</span></td>
+          <td class="num nowrap">${fmtInt(cur.requests)}</td>
+          <td class="num nowrap" title="${esc(fmtInt(cur.prompt_tokens) + " / " + fmtInt(cur.completion_tokens))}">${esc(fmtTokens(cur.prompt_tokens))} / ${esc(fmtTokens(cur.completion_tokens))}</td>
+          <td class="num nowrap" title="${esc(fmtInt(cur.cache_read_tokens) + " / " + fmtInt(cur.cache_write_tokens))}">${esc(fmtTokens(cur.cache_read_tokens))} / ${esc(fmtTokens(cur.cache_write_tokens))}</td>
+          <td class="num nowrap" title="${esc(fmtInt(tot))}">${esc(fmtTokens(tot))}</td>
+        </tr>`;
+      }).join("")}
+    </tbody>
+  </table>`;
 }
 
 /* ---------- accounts workbench ---------- */
@@ -3125,6 +3400,18 @@ function accountHasMoat(a) {
   return Boolean(q.plan && typeof q.plan.plan_id === "string" && /moat/i.test(q.plan.plan_id));
 }
 
+function accountHasActivePlan(a) {
+  const plan = a && a.quota && a.quota.plan;
+  if (!plan || typeof plan.plan_id !== "string" || !plan.plan_id.trim()) return false;
+  const st = typeof plan.status === "string" ? plan.status.trim().toLowerCase() : "";
+  return !st || st === "active" || st === "trialing" || st === "past_due";
+}
+
+function accountMoatMembership(a) {
+  if (!accountHasMoat(a)) return "none";
+  return accountHasActivePlan(a) ? "with-plan" : "moat-only";
+}
+
 function renderAccountDetail(a) {
   const q = a.quota;
   const planName = q && q.plan && q.plan.name;
@@ -3325,25 +3612,171 @@ function renderAccountDetail(a) {
 
     <div class="sec-block">
       <div class="sec-head"><h4>${esc(t("acc.usageTitle"))}</h4></div>
-      <div class="stat-strip">
-        <div class="stat-cell">
-          <div class="k">${esc(t("common.requests"))}</div>
-          <div class="v">${fmtInt(a.requests)}</div>
-        </div>
-        <div class="stat-cell">
-          <div class="k">${esc(t("acc.ioTokens"))}</div>
-          <div class="v">${fmtTokens(a.prompt_tokens)} / ${fmtTokens(a.completion_tokens)}</div>
-        </div>
-        <div class="stat-cell">
-          <div class="k">${esc(t("acc.cacheTokens"))}</div>
-          <div class="v">${fmtTokens(a.cache_read_tokens)} / ${fmtTokens(a.cache_write_tokens)}</div>
-        </div>
-        <div class="stat-cell">
-          <div class="k">${esc(t("common.errors"))} · ${esc(t("common.lastUsed"))}</div>
-          <div class="v${a.errors ? " bad" : ""}" title="${esc(fmtDate(a.last_used_at))}">${fmtInt(a.errors)} · <span class="dim">${esc(relTime(a.last_used_at))}</span></div>
-        </div>
-      </div>
-      <div class="faint" style="font-size:11.5px;margin-top:8px">${esc(t("common.tokens"))}: ${fmtTokens(tokens)}</div>
+      ${(() => {
+        const cycleSource = getCycleUsageSource(a.id);
+        const cur = resolveCurrentCycle(a);
+        const pr = fmtPeriodRange(cur.period_start, cur.period_end, Boolean(q));
+        const curTokens = (cur.prompt_tokens || 0) + (cur.completion_tokens || 0);
+        const up = q && q.usage ? q.usage : null;
+
+        let currentBodyHTML = "";
+        if (cycleSource === "upstream") {
+          if (up) {
+            const upIn = Number(up.total_tokens_in || 0);
+            const upOut = Number(up.total_tokens_out || 0);
+            const upTotal = upIn + upOut;
+            const upReqTitle = t("acc.cycleUpstreamReqDetail", { ok: fmtInt(up.completed_count), fail: fmtInt(up.failed_count) });
+            currentBodyHTML = `
+              <div class="stat-strip">
+                <div class="stat-cell">
+                  <div class="k">${esc(t("common.requests"))}</div>
+                  <div class="v" title="${esc(upReqTitle)}">${fmtInt(up.total_count)}</div>
+                </div>
+                <div class="stat-cell">
+                  <div class="k">${esc(t("acc.ioTokens"))}</div>
+                  <div class="v" title="${esc(fmtInt(upIn) + " / " + fmtInt(upOut))}">${fmtTokens(upIn)} / ${fmtTokens(upOut)}</div>
+                </div>
+                <div class="stat-cell">
+                  <div class="k">${esc(t("acc.cycleCredits"))}</div>
+                  <div class="v">${esc(fmtUSD(up.total_credits))}</div>
+                </div>
+                <div class="stat-cell">
+                  <div class="k">${esc(t("acc.cycleTokens"))}</div>
+                  <div class="v" title="${esc(fmtInt(upTotal))}">${fmtTokens(upTotal)}</div>
+                </div>
+              </div>
+              ${q && q.last_checked ? `<div class="usage-note">${esc(t("acc.cycleUpstreamNote", { when: relTime(q.last_checked) }))}</div>` : ""}`;
+          } else {
+            const upErr = hasUpstreamUsageError(q);
+            const emptyMsg = !q ? t("acc.cycleUpstreamUnsynced") : upErr ? t("acc.cycleUpstreamFailed") : t("acc.cycleUpstreamEmpty");
+            const actionLabel = !q ? t("quota.fetchNow") : upErr ? t("common.retry") : t("quota.refreshOne");
+            currentBodyHTML = `<div class="usage-empty${upErr ? " is-warn" : ""}">
+              <span>${esc(emptyMsg)}</span>
+              <button type="button" class="btn" data-action="refresh-quota" data-id="${esc(a.id)}"${refreshingQuota ? " disabled" : ""}>${refreshingQuota ? `<span class="spinner"></span>` : ""}${esc(actionLabel)}</button>
+            </div>`;
+          }
+        } else {
+          currentBodyHTML = `
+            <div class="stat-strip">
+              <div class="stat-cell">
+                <div class="k">${esc(t("common.requests"))}</div>
+                <div class="v">${fmtInt(cur.requests)}</div>
+              </div>
+              <div class="stat-cell">
+                <div class="k">${esc(t("acc.ioTokens"))}</div>
+                <div class="v" title="${esc(fmtInt(cur.prompt_tokens) + " / " + fmtInt(cur.completion_tokens))}">${fmtTokens(cur.prompt_tokens)} / ${fmtTokens(cur.completion_tokens)}</div>
+              </div>
+              <div class="stat-cell">
+                <div class="k">${esc(t("acc.cacheTokens"))}</div>
+                <div class="v" title="${esc(fmtInt(cur.cache_read_tokens) + " / " + fmtInt(cur.cache_write_tokens))}">${fmtTokens(cur.cache_read_tokens)} / ${fmtTokens(cur.cache_write_tokens)}</div>
+              </div>
+              <div class="stat-cell">
+                <div class="k">${esc(t("acc.cycleTokens"))}</div>
+                <div class="v" title="${esc(fmtInt(curTokens))}">${fmtTokens(curTokens)}</div>
+              </div>
+            </div>
+            ${cur.requests > 0 && cur.first_recorded_at ? `<div class="usage-note">${esc(t("acc.cycleLocalNote", { when: fmtDate(cur.first_recorded_at) }))}</div>` : ""}`;
+        }
+
+        const history = (a.billing_cycles && Array.isArray(a.billing_cycles.history)) ? a.billing_cycles.history : [];
+        const histOpen = state.cycleHistoryExpanded.has(a.id);
+        const hasAnyUpstreamHist = history.some(h => h && h.upstream);
+        const historyHTML = history.length > 0 ? `<div class="usage-subblock">
+          <div class="acc-accordion${histOpen ? " is-open" : ""}">
+            <button type="button" class="acc-accordion-head" data-action="toggle-cycle-history" data-id="${esc(a.id)}" aria-expanded="${histOpen ? "true" : "false"}">
+              <span class="acc-accordion-left">
+                <svg class="chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m9 18 6-6-6-6"/></svg>
+                <span>${esc(t("acc.cycleHistoryTitle"))}</span>
+              </span>
+              <span class="acc-accordion-right">${esc(t("acc.cycleHistorySummary", { n: history.length }))}</span>
+            </button>
+            ${histOpen ? `<div class="acc-accordion-body">
+              <div class="table-scroll">
+                <table>
+                  <thead><tr>
+                    <th>${esc(t("acc.cycleColPeriod"))}</th>
+                    <th class="num">${esc(t("common.requests"))}</th>
+                    <th class="num">${esc(t("acc.ioTokens"))}</th>
+                    <th class="num">${esc(t("acc.cacheTokens"))}</th>
+                    <th class="num">${esc(t("acc.cycleTokens"))}</th>
+                    ${hasAnyUpstreamHist ? `<th class="num">${esc(t("acc.cycleColUpstream"))}</th>` : ""}
+                  </tr></thead>
+                  <tbody>
+                    ${history.map(h => {
+                      const hp = fmtPeriodRange(h.period_start, h.period_end, false, h.first_recorded_at || h.last_recorded_at);
+                      const hTot = (h.prompt_tokens || 0) + (h.completion_tokens || 0);
+                      let upCell = "";
+                      if (hasAnyUpstreamHist) {
+                        if (h.upstream) {
+                          const uTot = Number(h.upstream.total_tokens_in || 0) + Number(h.upstream.total_tokens_out || 0);
+                          const uTip = t("acc.cycleUpstreamCreditsTip", { v: fmtUSD(h.upstream.total_credits) });
+                          upCell = `<td class="num nowrap" title="${esc(uTip)}">${esc(fmtTokens(uTot))}</td>`;
+                        } else {
+                          upCell = `<td class="num nowrap faint">—</td>`;
+                        }
+                      }
+                      return `<tr>
+                        <td class="nowrap" title="${esc(hp.title)}">${esc(hp.label)}</td>
+                        <td class="num nowrap">${fmtInt(h.requests)}</td>
+                        <td class="num nowrap" title="${esc(fmtInt(h.prompt_tokens) + " / " + fmtInt(h.completion_tokens))}">${esc(fmtTokens(h.prompt_tokens))} / ${esc(fmtTokens(h.completion_tokens))}</td>
+                        <td class="num nowrap" title="${esc(fmtInt(h.cache_read_tokens) + " / " + fmtInt(h.cache_write_tokens))}">${esc(fmtTokens(h.cache_read_tokens))} / ${esc(fmtTokens(h.cache_write_tokens))}</td>
+                        <td class="num nowrap" title="${esc(fmtInt(hTot))}">${esc(fmtTokens(hTot))}</td>
+                        ${upCell}
+                      </tr>`;
+                    }).join("")}
+                  </tbody>
+                </table>
+              </div>
+            </div>` : ""}
+          </div>
+        </div>` : "";
+
+        return `
+          <div class="usage-subblock">
+            <div class="usage-subhead">
+              <div class="usage-subhead-left">
+                <span class="usage-subhead-title">${esc(t("acc.cycleCurrent"))}</span>
+                <span class="badge neutral" title="${esc(pr.title)}">${esc(pr.label)}</span>
+              </div>
+              <div class="seg" role="group">
+                <button type="button" class="${cycleSource === "local" ? "active" : ""}" aria-pressed="${cycleSource === "local" ? "true" : "false"}" data-action="set-cycle-source" data-id="${esc(a.id)}" data-source="local">${esc(t("acc.cycleSourceLocal"))}</button>
+                <button type="button" class="${cycleSource === "upstream" ? "active" : ""}" aria-pressed="${cycleSource === "upstream" ? "true" : "false"}" data-action="set-cycle-source" data-id="${esc(a.id)}" data-source="upstream">${esc(t("acc.cycleSourceUpstream"))}</button>
+              </div>
+            </div>
+            ${currentBodyHTML}
+          </div>
+          ${historyHTML}
+          <div class="usage-subblock">
+            <div class="usage-subhead">
+              <div class="usage-subhead-left">
+                <span class="usage-subhead-title">${esc(t("acc.cycleAllTime"))}</span>
+              </div>
+              <div class="usage-meta">
+                <span class="${a.errors ? "bad" : ""}">${esc(t("common.errors"))} ${fmtInt(a.errors)}</span>
+                <span class="faint">·</span>
+                <span title="${esc(fmtDate(a.last_used_at))}">${esc(t("common.lastUsed"))} ${esc(relTime(a.last_used_at))}</span>
+              </div>
+            </div>
+            <div class="stat-strip">
+              <div class="stat-cell">
+                <div class="k">${esc(t("common.requests"))}</div>
+                <div class="v">${fmtInt(a.requests)}</div>
+              </div>
+              <div class="stat-cell">
+                <div class="k">${esc(t("acc.ioTokens"))}</div>
+                <div class="v" title="${esc(fmtInt(a.prompt_tokens) + " / " + fmtInt(a.completion_tokens))}">${fmtTokens(a.prompt_tokens)} / ${fmtTokens(a.completion_tokens)}</div>
+              </div>
+              <div class="stat-cell">
+                <div class="k">${esc(t("acc.cacheTokens"))}</div>
+                <div class="v" title="${esc(fmtInt(a.cache_read_tokens) + " / " + fmtInt(a.cache_write_tokens))}">${fmtTokens(a.cache_read_tokens)} / ${fmtTokens(a.cache_write_tokens)}</div>
+              </div>
+              <div class="stat-cell">
+                <div class="k">${esc(t("acc.cycleTokens"))}</div>
+                <div class="v" title="${esc(fmtInt(tokens))}">${fmtTokens(tokens)}</div>
+              </div>
+            </div>
+          </div>`;
+      })()}
     </div>
   `;
 }
@@ -3444,7 +3877,7 @@ function openAccountEdit(id, focusFloor = false) {
   $("#acct-edit-key").value = "";
   $("#acct-edit-pause").value = a.pause_below_credits > 0 ? String(a.pause_below_credits) : "0";
   setAccountEditZDRSeg(a.zdr || "inherit");
-  const showMoat = accountHasMoat(a) || a.moat_credits === "on" || a.moat_credits === "off";
+  const showMoat = accountMoatMembership(a) === "with-plan" || a.moat_credits === "on" || a.moat_credits === "off";
   $("#acct-edit-moat-field").hidden = !showMoat;
   setAccountEditMoatSeg(a.moat_credits || "inherit");
   $("#acct-edit-err").textContent = "";
@@ -4620,6 +5053,25 @@ document.addEventListener("click", async e => {
       if (state.availModelsExpanded.has(id)) state.availModelsExpanded.delete(id);
       else state.availModelsExpanded.add(id);
       renderAccountsWorkbench();
+      break;
+    case "set-cycle-source":
+      state.cycleUsageSource.set(id, actEl.dataset.source === "upstream" ? "upstream" : "local");
+      renderAccountsWorkbench();
+      break;
+    case "toggle-cycle-history":
+      if (state.cycleHistoryExpanded.has(id)) state.cycleHistoryExpanded.delete(id);
+      else state.cycleHistoryExpanded.add(id);
+      renderAccountsWorkbench();
+      break;
+    case "set-ov-cycle-source":
+      state.ovCycleSource = actEl.dataset.source === "upstream" ? "upstream" : "local";
+      renderOverviewCycles();
+      break;
+    case "open-account-detail":
+      state.selectedAccountId = id;
+      state.mobileDetailOpen = true;
+      try { localStorage.setItem("cc2api.selectedAccount", id); } catch (_) {}
+      switchTab("accounts");
       break;
     case "dismiss-test":
       state.testResults.delete(id);

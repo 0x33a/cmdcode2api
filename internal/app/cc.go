@@ -597,11 +597,11 @@ func decodeSSEEvent(payload string) (CCStreamEvent, error) {
 // ccCLIVersion is reported as x-command-code-version on every upstream request.
 // Keep it aligned with the command-code release the wire format below was
 // verified against.
-// Last verified against command-code 1.100.0 (/v1/generate, tool-call and
+// Last verified against command-code 1.100.1 (/v1/generate, tool-call and
 // reasoning events including MiMo V2.6 off effort, upgrade_required error
-// handling, x-cmd-moat-credits, /v1/whoami and /v1/billing/* MOAT metadata,
-// and /v1/usage/summary).
-const ccCLIVersion = "1.100.0"
+// handling, x-cmd-moat-credits, /v1/whoami and /v1/billing/* MOAT metadata
+// and active subscription status filtering, and /v1/usage/summary).
+const ccCLIVersion = "1.100.1"
 
 // ccCLIEnvironment mirrors the official CLI's x-cli-environment value.
 const ccCLIEnvironment = "production"
