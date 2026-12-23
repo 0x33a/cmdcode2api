@@ -231,3 +231,32 @@ func TestModelMinimumPlanLabel(t *testing.T) {
 		}
 	}
 }
+
+func TestModelAllowedForQuotaSubscriptionStatus(t *testing.T) {
+	prem := ModelInfo{ID: "claude-sonnet-4-6", Category: "premium"}
+	open := ModelInfo{ID: "deepseek-v4.1-flash", Category: "opensource"}
+	catalog := []ModelInfo{open, prem}
+
+	for _, status := range []string{"", "active", "trialing", "past_due", "ACTIVE"} {
+		snap := &QuotaSnapshot{Plan: &QuotaPlan{PlanID: "individual-go", Status: status}}
+		if ModelAllowedForQuota(prem, snap) {
+			t.Fatalf("status=%q: expected premium model denied on individual-go", status)
+		}
+	}
+
+	for _, status := range []string{"canceled", "paused", "unpaid"} {
+		snap := &QuotaSnapshot{Plan: &QuotaPlan{PlanID: "individual-go", Status: status}}
+		if snap.ActivePlanID() != "" {
+			t.Fatalf("status=%q: ActivePlanID() = %q, want empty", status, snap.ActivePlanID())
+		}
+		if !ModelAllowedForQuota(prem, snap) {
+			t.Fatalf("status=%q: expected inactive plan ignored (fail-open for premium)", status)
+		}
+		// Pool intersection should ignore inactive plan rather than narrowing to Go.
+		got := PoolIntersectModels([]*QuotaSnapshot{snap, snapWithPlan("individual-pro")}, catalog)
+		want := map[string]bool{"deepseek-v4.1-flash": true, "claude-sonnet-4-6": true}
+		if !reflect.DeepEqual(got, want) {
+			t.Fatalf("status=%q: intersection = %v, want %v", status, got, want)
+		}
+	}
+}

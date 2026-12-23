@@ -117,6 +117,37 @@ func (q *QuotaSnapshot) HasMoat() bool {
 	return q.Plan != nil && strings.Contains(strings.ToLower(q.Plan.PlanID), "moat")
 }
 
+// ActivePlanID returns the snapshot's plan ID only when the subscription is
+// active (active, trialing, or past_due) or when Status is empty (e.g. partial
+// fallback from billing/credits.planId or older snapshots). Canceled, paused,
+// and unpaid subscriptions return "" to match command-code@1.100.1 createBilling.
+func (q *QuotaSnapshot) ActivePlanID() string {
+	if q == nil || q.Plan == nil {
+		return ""
+	}
+	status := strings.ToLower(strings.TrimSpace(q.Plan.Status))
+	if status != "" {
+		switch status {
+		case "active", "trialing", "past_due":
+		default:
+			return ""
+		}
+	}
+	return strings.TrimSpace(q.Plan.PlanID)
+}
+
+// MoatMembership reports the account's MOAT membership classification,
+// matching command-code@1.100.1 moatMembership: "none", "with-plan", or "moat-only".
+func (q *QuotaSnapshot) MoatMembership() string {
+	if !q.HasMoat() {
+		return "none"
+	}
+	if q.ActivePlanID() != "" {
+		return "with-plan"
+	}
+	return "moat-only"
+}
+
 // Blocked reports whether a window currently blocks the account.
 func (q *QuotaSnapshot) Blocked() bool {
 	if q == nil {

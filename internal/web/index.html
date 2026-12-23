@@ -3400,6 +3400,18 @@ function accountHasMoat(a) {
   return Boolean(q.plan && typeof q.plan.plan_id === "string" && /moat/i.test(q.plan.plan_id));
 }
 
+function accountHasActivePlan(a) {
+  const plan = a && a.quota && a.quota.plan;
+  if (!plan || typeof plan.plan_id !== "string" || !plan.plan_id.trim()) return false;
+  const st = typeof plan.status === "string" ? plan.status.trim().toLowerCase() : "";
+  return !st || st === "active" || st === "trialing" || st === "past_due";
+}
+
+function accountMoatMembership(a) {
+  if (!accountHasMoat(a)) return "none";
+  return accountHasActivePlan(a) ? "with-plan" : "moat-only";
+}
+
 function renderAccountDetail(a) {
   const q = a.quota;
   const planName = q && q.plan && q.plan.name;
@@ -3865,7 +3877,7 @@ function openAccountEdit(id, focusFloor = false) {
   $("#acct-edit-key").value = "";
   $("#acct-edit-pause").value = a.pause_below_credits > 0 ? String(a.pause_below_credits) : "0";
   setAccountEditZDRSeg(a.zdr || "inherit");
-  const showMoat = accountHasMoat(a) || a.moat_credits === "on" || a.moat_credits === "off";
+  const showMoat = accountMoatMembership(a) === "with-plan" || a.moat_credits === "on" || a.moat_credits === "off";
   $("#acct-edit-moat-field").hidden = !showMoat;
   setAccountEditMoatSeg(a.moat_credits || "inherit");
   $("#acct-edit-err").textContent = "";
