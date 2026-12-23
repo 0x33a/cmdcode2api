@@ -65,10 +65,11 @@ func subtleConstantTimeEqual(a, b string) bool {
 type adminAccount struct {
 	AccountView
 	UsageSnapshotEntry
-	Quota               *QuotaSnapshot `json:"quota,omitempty"`
-	Boosted             *BoostedView   `json:"boosted,omitempty"`
-	AvailableModels     []string       `json:"available_models"`
-	AvailableModelCount int            `json:"available_model_count"`
+	BillingCycles       *AccountCyclesSnapshot `json:"billing_cycles,omitempty"`
+	Quota               *QuotaSnapshot         `json:"quota,omitempty"`
+	Boosted             *BoostedView           `json:"boosted,omitempty"`
+	AvailableModels     []string               `json:"available_models"`
+	AvailableModelCount int                    `json:"available_model_count"`
 }
 
 func poolAllowedModels(pool *AccountPool, quota *QuotaService, catalog []ModelInfo) map[string]bool {
@@ -136,6 +137,7 @@ func buildAdminAccount(v AccountView, usage *UsageTracker, lang i18n.Lang, catal
 	return adminAccount{
 		AccountView:         v,
 		UsageSnapshotEntry:  usage.AccountUsage(v.ID),
+		BillingCycles:       usage.AccountCycles(v.ID),
 		Quota:               snap,
 		Boosted:             BoostedFor(snap),
 		AvailableModels:     avail,
